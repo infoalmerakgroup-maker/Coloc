@@ -1622,7 +1622,7 @@ const ColocBookRooms=[
     alt:"Meeting room at Coloc.Work Alam, MM Alam Road, Gulberg III, Lahore",
     w:1440,h:900,
     branch:"/mm-alam-road-lahore",
-    cal:"https://cal.com/colocwork/coloc-alam",
+    cal:"https://book2.coloc.work",
     facts:[["Hourly booking","M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"],["Wall-mounted screen","M3 5h18v11H3zM8 20h8M12 16v4"],["Backup power","M13 2 4 14h7l-1 8 9-12h-7l1-8Z"]]}
 ];
 
