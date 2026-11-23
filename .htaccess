@@ -2,6 +2,36 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Business Address is no longer offered as a service.
+  RewriteRule ^services/business-address(-lahore)?/?$ /services [R=301,L]
+
+  # Hot Desk was replaced by the Day Pass.
+  RewriteRule ^services/hot-desk(-lahore)?/?$ /services [R=301,L]
+
+  # Serviced Office was merged into the Private Office.
+  RewriteRule ^services/serviced-office(-lahore)?/?$ /services/private-office-lahore [R=301,L]
+
+  # --- 301 redirects: old WordPress pages -> closest new page (keep link equity) ---
+  RewriteRule ^contact/?$ /contact-us [R=301,L]
+  RewriteRule ^about-classic/?$ /about-us [R=301,L]
+  RewriteRule ^careers/?$ /partnership [R=301,L]
+  RewriteRule ^pricing/?$ /services [R=301,L]
+  RewriteRule ^packages(/.*)?$ /services [R=301,L]
+  RewriteRule ^gallery/?$ /locations [R=301,L]
+  RewriteRule ^blog/?$ / [R=301,L]
+
+  # --- 301 redirects: old coworking blog posts -> relevant pages ---
+  RewriteRule ^coworking-spaces-in-gulberg-lahore(-a-haven-for-entrepreneurs-and-freelancers)?/?$ /locations [R=301,L]
+  RewriteRule ^why-you-should-join-a-coworking-space-in-gulberg/?$ /locations [R=301,L]
+  RewriteRule ^(the-essential-checklist-for-choosing-a-coworking-space|why-coloc-work-is-the-best-coworking-space-in-lahore|why-coloc-work-is-redefining-coworking-space-in-pakistan|how-coworking-spaces-fuel-gen-zs-creativity|how-coworking-spaces-are-affected-by-pandemic|coloc-work-is-better-in-terms-of-time-flexibility|hello-world)/?$ / [R=301,L]
+
+  # --- 410 Gone: dead WooCommerce / portfolio / WP junk (drops from Google faster than 404) ---
+  RewriteRule ^(product|product-category|product-tag|portfolio|portfolio-category|shop|category|tag|author)(/.*)?$ - [G,L]
+  RewriteRule ^(wp-content|wp-admin|wp-includes|wp-json|login-page|archive-2|archive-1|blog-details|portfolio-details-1|portfolio-1)(/.*)?$ - [G,L]
+  # malformed social-share URLs that got crawled
+  RewriteRule (facebook-f|linkedin-in|twitter|instagram)/?$ - [G,L]
+
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

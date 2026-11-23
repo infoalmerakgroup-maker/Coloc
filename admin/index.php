@@ -1,0 +1,183 @@
+<?php
+/* Coloc.Work admin dashboard — Leads (CRM), Chatbot logs, Analytics.
+   Password-protected (credentials in ../coloc-secret.php, server-only). */
+session_start();
+require_once __DIR__ . '/../coloc-secret.php';
+
+if (isset($_GET['logout'])) { session_destroy(); header('Location: index.php'); exit; }
+
+$err = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['u'])) {
+    if ($_POST['u'] === ($ADMIN_USER ?? '') && $_POST['p'] === ($ADMIN_PASS ?? '')) $_SESSION['coloc_admin'] = true;
+    else $err = 'Wrong username or password.';
+}
+$authed = !empty($_SESSION['coloc_admin']);
+function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+
+$db = null; $dbErr = '';
+if ($authed) {
+    try { require_once __DIR__ . '/db.php'; $db = coloc_db(); }
+    catch (Exception $e) { $dbErr = 'Database not reachable. Check coloc-secret.php. (' . h($e->getMessage()) . ')'; }
+}
+
+// ---- actions (require auth + db) ----
+if ($authed && $db) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+        $id = (int)($_POST['id'] ?? 0);
+        if ($_POST['action'] === 'status' && $id) {
+            $v = in_array($_POST['value'] ?? '', ['New','Contacted','Converted','Lost']) ? $_POST['value'] : 'New';
+            $db->prepare("UPDATE leads SET status=? WHERE id=?")->execute([$v, $id]);
+        } elseif ($_POST['action'] === 'note' && $id) {
+            $db->prepare("UPDATE leads SET notes=? WHERE id=?")->execute([substr((string)($_POST['value'] ?? ''),0,2000), $id]);
+        } elseif ($_POST['action'] === 'delete' && $id) {
+            $db->prepare("DELETE FROM leads WHERE id=?")->execute([$id]);
+        }
+        header('Location: ' . ($_POST['back'] ?? 'index.php?tab=leads')); exit;
+    }
+    // CSV export
+    if (isset($_GET['export']) && $_GET['export'] === 'csv') {
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename=coloc-leads-' . date('Y-m-d') . '.csv');
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Date','Name','Phone','Service','Branch','Message','Source','Status','Notes'], ',', '"', '');
+        foreach ($db->query("SELECT * FROM leads ORDER BY id DESC") as $l) {
+            fputcsv($out, [$l['created_at'],$l['name'],$l['phone'],$l['service'],$l['branch'],$l['message'],$l['source'],$l['status'],$l['notes']], ',', '"', '');
+        }
+        fclose($out); exit;
+    }
+}
+
+$tab = $_GET['tab'] ?? 'leads';
+$q   = trim($_GET['q'] ?? '');
+$fStatus = $_GET['status'] ?? '';
+
+$leads = []; $chats = []; $leadCount = 0; $chatCount = 0; $bySource = []; $topQ = [];
+if ($authed && $db) {
+    // leads with search + status filter
+    $w = []; $p = [];
+    if ($q !== '') { $w[] = "(name LIKE ? OR phone LIKE ? OR service LIKE ? OR message LIKE ?)"; $like="%$q%"; array_push($p,$like,$like,$like,$like); }
+    if (in_array($fStatus, ['New','Contacted','Converted','Lost'])) { $w[] = "status=?"; $p[] = $fStatus; }
+    $where = $w ? ('WHERE ' . implode(' AND ', $w)) : '';
+    $st = $db->prepare("SELECT * FROM leads $where ORDER BY id DESC LIMIT 500"); $st->execute($p); $leads = $st->fetchAll();
+    $leadCount = (int)$db->query("SELECT COUNT(*) c FROM leads")->fetch()['c'];
+    foreach ($db->query("SELECT source, COUNT(*) c FROM leads GROUP BY source ORDER BY c DESC") as $r) $bySource[$r['source'] ?: 'web'] = (int)$r['c'];
+    // chats
+    $cw = ''; $cp = [];
+    if ($tab === 'chats' && $q !== '') { $cw = "WHERE question LIKE ? OR answer LIKE ?"; $cp = ["%$q%","%$q%"]; }
+    $cs = $db->prepare("SELECT * FROM chat_logs $cw ORDER BY id DESC LIMIT 500"); $cs->execute($cp); $chats = $cs->fetchAll();
+    $chatCount = (int)$db->query("SELECT COUNT(*) c FROM chat_logs")->fetch()['c'];
+    foreach ($db->query("SELECT question, COUNT(*) c FROM chat_logs GROUP BY question ORDER BY c DESC LIMIT 8") as $r) $topQ[] = $r;
+}
+$STATUSES = ['New','Contacted','Converted','Lost'];
+$backUrl = 'index.php?tab=leads' . ($q!==''?'&q='.urlencode($q):'') . ($fStatus?'&status='.urlencode($fStatus):'');
+?>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Coloc.Work — Admin</title>
+<style>
+  :root { --brand:#811453; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,'DM Sans',Arial,sans-serif; background:#f4f3f6; color:#1a1a1a; }
+  a { color:var(--brand); }
+  .wrap { max-width:1180px; margin:0 auto; padding:22px 16px 70px; }
+  .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:12px; }
+  .top h1 { font-size:1.25rem; margin:0; color:var(--brand); }
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 15px; border-radius:999px; border:none; cursor:pointer; font-weight:600; text-decoration:none; font-size:.88rem; }
+  .btn--p { background:var(--brand); color:#fff; } .btn--g { background:#fff; color:var(--brand); border:1px solid rgba(129,20,83,.3); }
+  .cards { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+  .stat { background:#fff; border:1px solid rgba(16,16,16,.08); border-radius:14px; padding:14px 18px; min-width:140px; }
+  .stat b { display:block; font-size:1.6rem; color:var(--brand); } .stat span { font-size:.8rem; color:#666; }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .tabs a { padding:8px 15px; border-radius:999px; text-decoration:none; background:#fff; border:1px solid rgba(16,16,16,.1); color:#333; font-weight:600; font-size:.88rem; }
+  .tabs a.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .toolbar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center; }
+  .toolbar input, .toolbar select { padding:8px 12px; border:1px solid rgba(16,16,16,.18); border-radius:10px; font-size:.9rem; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(16,16,16,.06); }
+  th,td { text-align:left; padding:10px 12px; border-bottom:1px solid rgba(16,16,16,.06); font-size:.86rem; vertical-align:top; }
+  th { background:#faf7fb; color:var(--brand); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; }
+  tr:last-child td { border-bottom:none; }
+  select.st { padding:5px 8px; border-radius:8px; border:1px solid rgba(16,16,16,.18); font-size:.82rem; }
+  select.st.New { color:#1565c0; } select.st.Contacted { color:#b8860b; } select.st.Converted { color:#2e7d32; } select.st.Lost { color:#999; }
+  .note { width:100%; min-width:140px; border:1px solid rgba(16,16,16,.12); border-radius:8px; padding:5px 8px; font-size:.82rem; font-family:inherit; }
+  .del { background:none; border:none; color:#c33; cursor:pointer; font-size:1rem; }
+  .empty { padding:40px; text-align:center; color:#888; background:#fff; border-radius:14px; }
+  .err { background:#fff3f3; color:#a11; padding:13px 17px; border-radius:12px; margin-bottom:16px; border:1px solid #f5c2c2; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; background:#f0eaf2; color:var(--brand); font-size:.72rem; margin:0 4px 4px 0; }
+  .login { max-width:360px; margin:12vh auto 0; background:#fff; padding:28px; border-radius:18px; box-shadow:0 12px 40px rgba(16,16,16,.1); }
+  .login h1 { color:var(--brand); margin:0 0 6px; } .login input { width:100%; padding:12px 14px; border:1px solid rgba(16,16,16,.18); border-radius:10px; margin-top:10px; font-size:1rem; }
+  .login .btn { width:100%; justify-content:center; margin-top:14px; }
+  .muted { color:#888; font-size:.8rem; } .chatq { max-width:360px; } .chata { max-width:460px; color:#444; }
+</style></head><body>
+<?php if (!$authed): ?>
+  <form class="login" method="post">
+    <h1>Coloc Admin</h1><p class="muted">Sign in to manage leads and chat logs.</p>
+    <?php if ($err): ?><div class="err"><?= h($err) ?></div><?php endif; ?>
+    <input name="u" placeholder="Username" autocomplete="username" required>
+    <input name="p" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="btn btn--p" type="submit">Sign in</button>
+  </form>
+<?php else: ?>
+  <div class="wrap">
+    <div class="top"><h1>Coloc.Work — Dashboard</h1>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn--g" href="?export=csv">⬇ Export leads (CSV)</a>
+        <a class="btn btn--g" href="https://analytics.ahrefs.com/" target="_blank" rel="noopener">Visitor analytics ↗</a>
+        <a class="btn btn--g" href="?logout=1">Log out</a>
+      </div>
+    </div>
+    <?php if ($dbErr): ?><div class="err"><?= $dbErr ?></div><?php endif; ?>
+    <div class="cards">
+      <div class="stat"><b><?= $leadCount ?></b><span>Total leads</span></div>
+      <div class="stat"><b><?= $chatCount ?></b><span>Chatbot messages</span></div>
+      <div class="stat"><span>Lead sources</span><div style="margin-top:6px">
+        <?php foreach ($bySource as $s=>$c): ?><span class="pill"><?= h($s) ?>: <?= $c ?></span><?php endforeach; ?>
+        <?php if (!$bySource): ?><span class="muted">none yet</span><?php endif; ?>
+      </div></div>
+    </div>
+    <div class="tabs">
+      <a href="?tab=leads" class="<?= $tab==='leads'?'on':'' ?>">Leads</a>
+      <a href="?tab=chats" class="<?= $tab==='chats'?'on':'' ?>">Chatbot logs</a>
+    </div>
+
+    <?php if ($tab === 'chats'): ?>
+      <form class="toolbar" method="get"><input type="hidden" name="tab" value="chats">
+        <input name="q" value="<?= h($q) ?>" placeholder="Search questions / answers…"><button class="btn btn--p">Search</button>
+        <?php if ($q): ?><a class="btn btn--g" href="?tab=chats">Clear</a><?php endif; ?>
+      </form>
+      <?php if ($topQ): ?><div class="stat" style="margin-bottom:12px"><span>Most asked</span><div style="margin-top:6px">
+        <?php foreach ($topQ as $t): ?><span class="pill"><?= h(mb_substr($t['question'],0,40)) ?> (<?= (int)$t['c'] ?>)</span><?php endforeach; ?>
+      </div></div><?php endif; ?>
+      <?php if (!$chats): ?><div class="empty">No chatbot conversations<?= $q?' match your search':' yet' ?>. They appear once the AI chatbot is live and people use it.</div>
+      <?php else: ?><table><tr><th>When</th><th>Question</th><th>Bot answer</th></tr>
+        <?php foreach ($chats as $c): ?><tr><td class="muted"><?= h($c['created_at']) ?></td><td class="chatq"><?= h($c['question']) ?></td><td class="chata"><?= h($c['answer']) ?></td></tr><?php endforeach; ?>
+      </table><?php endif; ?>
+
+    <?php else: ?>
+      <form class="toolbar" method="get"><input type="hidden" name="tab" value="leads">
+        <input name="q" value="<?= h($q) ?>" placeholder="Search name / phone / service…">
+        <select name="status"><option value="">All statuses</option>
+          <?php foreach ($STATUSES as $s): ?><option value="<?= $s ?>" <?= $fStatus===$s?'selected':'' ?>><?= $s ?></option><?php endforeach; ?>
+        </select>
+        <button class="btn btn--p">Filter</button>
+        <?php if ($q||$fStatus): ?><a class="btn btn--g" href="?tab=leads">Clear</a><?php endif; ?>
+      </form>
+      <?php if (!$leads): ?><div class="empty">No leads<?= ($q||$fStatus)?' match your filter':' yet' ?>. New enquiries from the contact form and chatbot appear here.</div>
+      <?php else: ?><table>
+        <tr><th>When</th><th>Name</th><th>Phone</th><th>Service</th><th>Branch</th><th>Message</th><th>Source</th><th>Status</th><th>Notes</th><th></th></tr>
+        <?php foreach ($leads as $l): ?><tr>
+          <td class="muted"><?= h($l['created_at']) ?></td><td><?= h($l['name']) ?></td><td><?= h($l['phone']) ?></td>
+          <td><?= h($l['service']) ?></td><td><?= h($l['branch']) ?></td><td style="max-width:260px"><?= h($l['message']) ?></td><td><?= h($l['source']) ?></td>
+          <td><form method="post" style="margin:0"><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int)$l['id'] ?>"><input type="hidden" name="back" value="<?= h($backUrl) ?>">
+            <select class="st <?= h($l['status'] ?: 'New') ?>" name="value" onchange="this.form.submit()">
+              <?php foreach ($STATUSES as $s): ?><option value="<?= $s ?>" <?= ($l['status']?:'New')===$s?'selected':'' ?>><?= $s ?></option><?php endforeach; ?>
+            </select></form></td>
+          <td><form method="post" style="margin:0;display:flex;gap:4px"><input type="hidden" name="action" value="note"><input type="hidden" name="id" value="<?= (int)$l['id'] ?>"><input type="hidden" name="back" value="<?= h($backUrl) ?>">
+            <input class="note" name="value" value="<?= h($l['notes']) ?>" placeholder="add note…" onblur="this.form.submit()"></form></td>
+          <td><form method="post" onsubmit="return confirm('Delete this lead?')" style="margin:0"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$l['id'] ?>"><input type="hidden" name="back" value="<?= h($backUrl) ?>"><button class="del" title="Delete">🗑</button></form></td>
+        </tr><?php endforeach; ?>
+      </table><?php endif; ?>
+    <?php endif; ?>
+  </div>
+<?php endif; ?>
+</body></html>

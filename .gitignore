@@ -22,3 +22,18 @@ npm-debug.log*
 # Build output
 dist/
 build/
+
+# OpenAI key for chat.php — server-only, never commit
+coloc-secret.php
+
+# local SQLite test db
+admin/coloc-local.sqlite
+
+# dev-only PHP router
+router.php
+
+# source photo archives / big media dropped in the repo (never deploy)
+*.zip
+Photography*/
+assets/imgs/mma/
+assets/imgs/WhatsApp*
