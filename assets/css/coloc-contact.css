@@ -307,3 +307,6 @@
 .cc-card--instagram .cc-card__icon { background: rgba(214, 41, 118, 0.13); color: #c13584; }
 .cc-card--instagram:hover { border-color: #c13584; }
 .cc-card--instagram:hover .cc-card__icon { background: #c13584; color: #fff; }
+
+/* Dec 2026: two phone numbers on separate lines */
+.cc-card__value { white-space: pre-line; }

@@ -50,7 +50,7 @@ $system = "You are the Coloc.Work assistant for a coworking space in Gulberg, La
     . "Dedicated Desk PKR 22,000/mo with 24-hour access, Boulevard. Shift Office from PKR 75,000/mo (Nightfall, 6pm-5am) or 85,000 (Day Mode, 7am-5:30pm), teams of 1-10, Boulevard. "
     . "Private offices are priced per team (both branches). Meeting rooms seat 8 to 12, bookable by the hour (both branches). Event space capacity is confirmed per event (both branches). "
     . "Reliable high-speed internet with backup power and valet on-site parking at both branches. Dedicated desks and private offices have 24-hour access; shift and day plans have set hours. "
-    . "For bookings, quotes, or anything you are not sure about, invite them to WhatsApp +92 339 4226562 or the Contact page. Never invent prices or claims.";
+    . "For bookings, quotes, or anything you are not sure about, invite them to WhatsApp +92 339 4226562 or +92 311 1126562, or the Contact page. Never invent prices or claims.";
 
 $messages = array_merge([['role' => 'system', 'content' => $system]], $clean);
 
