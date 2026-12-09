@@ -1,5 +1,8 @@
 <?php
-require_once __DIR__ . '/../coloc-secret.php';
+$secretFile = __DIR__ . '/../coloc-secret.php';
+if (file_exists($secretFile)) {
+  require_once $secretFile;
+}
 
 /* Returns a PDO connection. Uses MySQL when DB settings are filled in
    (production / cPanel), else falls back to a local SQLite file (local testing). */

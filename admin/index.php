@@ -2,12 +2,16 @@
 /* Coloc.Work admin dashboard — Leads (CRM), Chatbot logs, Analytics.
    Password-protected (credentials in ../coloc-secret.php, server-only). */
 session_start();
-require_once __DIR__ . '/../coloc-secret.php';
+$secretFile = __DIR__ . '/../coloc-secret.php';
+$secretMissing = !file_exists($secretFile);
+if (!$secretMissing) {
+    require_once $secretFile;
+}
 
 if (isset($_GET['logout'])) { session_destroy(); header('Location: index.php'); exit; }
 
-$err = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['u'])) {
+$err = $secretMissing ? 'Server setup incomplete: coloc-secret.php is missing. Rename coloc-secret.php.example to coloc-secret.php in cPanel.' : '';
+if (!$secretMissing && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['u'])) {
     if ($_POST['u'] === ($ADMIN_USER ?? '') && $_POST['p'] === ($ADMIN_PASS ?? '')) $_SESSION['coloc_admin'] = true;
     else $err = 'Wrong username or password.';
 }

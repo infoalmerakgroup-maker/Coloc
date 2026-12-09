@@ -870,3 +870,10 @@ html, body { background-color: var(--at-neutral-0, #fefefe); }
 }
 
 .coloc-svc-more:hover::after { transform: translateX(3px); }
+
+/* Dec 2026: About Us got more copy — wider text column at xxl, brand title scaled to fit its column */
+@media (min-width: 1400px) {
+  .coloc-about-brand .fz-160 { font-size: clamp(72px, 6vw, 150px) !important; line-height: 1; }
+  .coloc-about-brand .fz-80 { font-size: 0.45em !important; }
+  .coloc-about-brand .at-hero-social { flex-wrap: wrap; gap: 8px; }
+}
