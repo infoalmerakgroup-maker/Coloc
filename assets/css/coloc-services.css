@@ -1636,3 +1636,16 @@ ul.coloc-about-points li {
 .cl-ico svg{width:.8em;height:.8em;display:block}
 .cl-ico--x svg{width:.7em;height:.7em}
 
+
+/* Header menu: with Blog added, 6 items overran the Schedule Meeting button on 1200-1439px laptops.
+   Tighten the link padding only in that range; 1440px+ keeps the original 24px. */
+@media (min-width:1200px) and (max-width:1439.98px){
+  .at-main-menu > nav > ul > li > a{padding-left:15px;padding-right:15px}
+  .at-main-menu > nav > ul > li.has-dropdown > a{padding-right:22px}
+  .at-main-menu > nav > ul > li.has-dropdown > a::after{right:8px}
+}
+@media (min-width:1200px) and (max-width:1279.98px){
+  .at-main-menu > nav > ul > li > a{padding-left:10px;padding-right:10px}
+  .at-main-menu > nav > ul > li.has-dropdown > a{padding-right:19px}
+  .at-main-menu > nav > ul > li.has-dropdown > a::after{right:6px}
+}
