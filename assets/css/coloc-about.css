@@ -275,7 +275,7 @@
   background-image:
     radial-gradient(60% 70% at 50% 50%, rgba(129, 20, 83, 0.28) 0%, transparent 70%),
     linear-gradient(to bottom, rgba(8, 8, 8, 0.78) 0%, rgba(8, 8, 8, 0.6) 45%, rgba(8, 8, 8, 0.82) 100%),
-    url("/assets/imgs/pages/spaces/services.jpg");
+    url("/assets/imgs/pages/spaces/services.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;

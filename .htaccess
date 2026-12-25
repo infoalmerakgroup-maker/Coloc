@@ -19,12 +19,13 @@
   RewriteRule ^pricing/?$ /services [R=301,L]
   RewriteRule ^packages(/.*)?$ /services [R=301,L]
   RewriteRule ^gallery/?$ /locations [R=301,L]
-  RewriteRule ^blog/?$ / [R=301,L]
+  # /blog is a real folder now (static blog), so it is no longer redirected.
 
   # --- 301 redirects: old coworking blog posts -> relevant pages ---
   RewriteRule ^coworking-spaces-in-gulberg-lahore(-a-haven-for-entrepreneurs-and-freelancers)?/?$ /locations [R=301,L]
   RewriteRule ^why-you-should-join-a-coworking-space-in-gulberg/?$ /locations [R=301,L]
-  RewriteRule ^(the-essential-checklist-for-choosing-a-coworking-space|why-coloc-work-is-the-best-coworking-space-in-lahore|why-coloc-work-is-redefining-coworking-space-in-pakistan|how-coworking-spaces-fuel-gen-zs-creativity|how-coworking-spaces-are-affected-by-pandemic|coloc-work-is-better-in-terms-of-time-flexibility|hello-world)/?$ / [R=301,L]
+  RewriteRule ^the-essential-checklist-for-choosing-a-coworking-space/?$ /blog/how-to-choose-coworking-space-lahore/ [R=301,L]
+  RewriteRule ^(why-coloc-work-is-the-best-coworking-space-in-lahore|why-coloc-work-is-redefining-coworking-space-in-pakistan|how-coworking-spaces-fuel-gen-zs-creativity|how-coworking-spaces-are-affected-by-pandemic|coloc-work-is-better-in-terms-of-time-flexibility|hello-world)/?$ / [R=301,L]
 
   # --- 410 Gone: dead WooCommerce / portfolio / WP junk (drops from Google faster than 404) ---
   RewriteRule ^(product|product-category|product-tag|portfolio|portfolio-category|shop|category|tag|author)(/.*)?$ - [G,L]
@@ -41,6 +42,17 @@
 
 # Do not list directory contents
 Options -Indexes
+
+# Never serve database files (admin falls back to admin/coloc-local.sqlite if MySQL is not set up; it holds leads' phone numbers)
+<FilesMatch "\.(sqlite|sqlite3|db)$">
+  Require all denied
+</FilesMatch>
+
+# Serve text files (llms.txt, robots.txt, sitemap.xml) as UTF-8 so dashes and symbols are not garbled
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+  AddCharset UTF-8 .txt .xml .webmanifest
+</IfModule>
 
 # php -- BEGIN cPanel-generated handler, do not edit
 # Set the “ea-php84” package as the default “PHP” programming language.

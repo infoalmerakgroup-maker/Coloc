@@ -15,7 +15,15 @@
   <url><loc>https://coloc.work/services/private-office-lahore</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://coloc.work/services/meeting-rooms-lahore</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://coloc.work/services/event-space-lahore</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://coloc.work/book</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coloc.work/contact-us</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://coloc.work/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://coloc.work/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <!-- blog -->
+  <url><loc>https://coloc.work/blog/</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://coloc.work/blog/coworking-vs-office-rent-lahore/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coloc.work/blog/how-to-choose-coworking-space-lahore/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coloc.work/blog/main-boulevard-vs-mm-alam-road-coworking/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coloc.work/blog/day-pass-coworking-lahore-guide/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <!-- /blog -->
 </urlset>
