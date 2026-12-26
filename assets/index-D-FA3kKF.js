@@ -309,12 +309,20 @@ function ColocHero(){
   const ref=T.useRef(null);
   const[ready,setReady]=T.useState(false);
   const[slide,setSlide]=T.useState(0);
+  // the other slides load only after the page has loaded, so they do not slow the first photo (the LCP image)
+  const[more,setMore]=T.useState(false);
   T.useEffect(()=>{
-    if(ColocHeroSlides.length<2)return;
+    if(document.readyState==="complete"){setMore(true);return;}
+    const on=()=>setMore(true);
+    window.addEventListener("load",on);
+    return()=>window.removeEventListener("load",on);
+  },[]);
+  T.useEffect(()=>{
+    if(ColocHeroSlides.length<2||!more)return;
     if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
     const t=setInterval(()=>setSlide(v=>(v+1)%ColocHeroSlides.length),5500);
     return()=>clearInterval(t);
-  },[]);
+  },[more]);
   T.useEffect(()=>{
     const el=ref.current;
     if(!el)return;
@@ -355,9 +363,9 @@ function ColocHero(){
   const arrow=e.jsx("svg",{width:"14",height:"12",viewBox:"0 0 14 12",fill:"none","aria-hidden":"true",children:e.jsx("path",{d:"M8.33333 1L13 5.66667M13 5.66667L8.33333 10.3333M13 5.66667H1",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round"})});
   return e.jsxs("section",{ref:ref,className:"ch-hero"+(ready?" is-ready":""),"aria-label":"Coloc.Work introduction",children:[
     e.jsxs("div",{className:"ch-hero__media",children:[
-      ColocHeroSlides.map((sl,i)=>e.jsx("img",{decoding:"async",className:"ch-hero__slide"+(i===slide?" is-active":""),src:sl.src,alt:i===slide?sl.alt:"",loading:i===0?"eager":"lazy","aria-hidden":i===slide?void 0:"true"},sl.src)),
+      ColocHeroSlides.map((sl,i)=>i>0&&!more?null:e.jsx("img",{decoding:i===0?"sync":"async",fetchPriority:i===0?"high":"low",className:"ch-hero__slide"+(i===slide?" is-active":""),src:sl.src,alt:i===slide?sl.alt:"",loading:i===0?"eager":"lazy","aria-hidden":i===slide?void 0:"true"},sl.src)),
       e.jsx("span",{className:"ch-hero__scrim","aria-hidden":"true"}),
-      e.jsx("div",{className:"ch-hero__dots",role:"tablist","aria-label":"Hero images",children:ColocHeroSlides.map((sl,i)=>e.jsx("button",{type:"button",className:"ch-hero__dot"+(i===slide?" is-active":""),onClick:()=>setSlide(i),role:"tab","aria-selected":i===slide,"aria-label":"Show image "+(i+1)},sl.src))})
+      e.jsx("div",{className:"ch-hero__dots",role:"tablist","aria-label":"Hero images",children:ColocHeroSlides.map((sl,i)=>e.jsx("button",{type:"button",className:"ch-hero__dot"+(i===slide?" is-active":""),onClick:()=>{setMore(true);setSlide(i);},role:"tab","aria-selected":i===slide,"aria-label":"Show image "+(i+1)},sl.src))})
     ]}),
     e.jsx("div",{className:"ch-hero__glow","aria-hidden":"true"}),
     e.jsxs("div",{className:"ch-hero__inner",children:[

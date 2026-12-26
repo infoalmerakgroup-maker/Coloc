@@ -111,33 +111,34 @@
     <!-- Google Fonts: DM Sans (matches Next.js next/font/google) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,100..1000&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,100..1000&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,100..1000&display=swap" /></noscript>
+
+    <!-- Homepage only: start the first hero photo (the LCP image) before the app script runs -->
+    <script>if(location.pathname==="/"){var l=document.createElement("link");l.rel="preload";l.as="image";l.href="/assets/imgs/pages/spaces/private-office.webp?v=2";l.fetchPriority="high";document.head.appendChild(l);}</script>
 
     <!-- Vendor CSS (keep paths identical to HTML build) -->
-    <link rel="stylesheet" href="/assets/css/vendors/carouselTicker.css" />
-    <link rel="stylesheet" href="/assets/css/vendors/bootstrap.min.css" />
-    <link rel="stylesheet" href="/assets/css/vendors/swiper-bundle.min.css" />
-    <link rel="stylesheet" href="/assets/css/vendors/nice-select.css" />
-    <link rel="stylesheet" href="/assets/css/vendors/spacing.css" />
+    <link rel="stylesheet" href="/assets/css/vendors/carouselTicker.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/vendors/bootstrap.min.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/vendors/swiper-bundle.min.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/vendors/nice-select.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/vendors/spacing.css?v=2" />
 
     <!-- Main CSS -->
     <link rel="stylesheet" href="/assets/css/main.css?v=4" />
-    <link rel="stylesheet" href="/assets/css/sticky-cards.css" />
+    <link rel="stylesheet" href="/assets/css/sticky-cards.css?v=2" />
     <link rel="stylesheet" href="/assets/css/coloc-hero.css?v=2" />
-    <link rel="stylesheet" href="/assets/css/coloc-locations.css" />
-    <link rel="stylesheet" href="/assets/css/coloc-pricing.css" />
-    <link rel="stylesheet" href="/assets/css/coloc-about.css" />
+    <link rel="stylesheet" href="/assets/css/coloc-locations.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/coloc-pricing.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/coloc-about.css?v=2" />
     <link rel="stylesheet" href="/assets/css/coloc-contact.css?v=2" />
-    <link rel="stylesheet" href="/assets/css/coloc-locations-page.css" />
-    <link rel="stylesheet" href="/assets/css/coloc-branch.css" />
-    <link rel="stylesheet" href="/assets/css/coloc-mm.css" />
-    <link rel="stylesheet" href="/assets/css/coloc-blvd.css" />
+    <link rel="stylesheet" href="/assets/css/coloc-locations-page.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/coloc-branch.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/coloc-mm.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/coloc-blvd.css?v=2" />
     <link rel="stylesheet" href="/assets/css/coloc-services.css?v=41" />
-    <link rel="stylesheet" href="/assets/css/coloc-book.css" />
-    <link rel="stylesheet" href="/assets/css/coloc-service-detail.css" />
+    <link rel="stylesheet" href="/assets/css/coloc-book.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/coloc-service-detail.css?v=2" />
 
     <!-- Ahrefs Web Analytics -->
     <script src="https://analytics.ahrefs.com/analytics.js" data-key="LttwqCR0HS8WsJS2cG1hZQ" async></script>
@@ -145,7 +146,7 @@
     <!-- Theme init before paint -->
     <script src="/scripts/theme-init.js"></script>
     <script src="/scripts/stack-cards.js?v=9" defer></script>
-    <script type="module" crossorigin src="/assets/index-D-FA3kKF.js?v=82"></script>
+    <script type="module" crossorigin src="/assets/index-D-FA3kKF.js?v=83"></script>
   </head>
   <body class="at-magic-cursor">
     <!-- Google Tag Manager (noscript) -->
@@ -154,7 +155,17 @@
     <!-- Static summary for crawlers and AI assistants that do not run JavaScript.
          React replaces everything inside #root as soon as the app loads. -->
     <div id="root">
+      <!-- Homepage only: show the hero photo and heading at once, before the app script has loaded.
+           Same box as the real hero (.ch-hero), so the app swaps it in place without a jump. -->
+      <script>if(location.pathname==="/"){document.documentElement.classList.add("pre-home");document.currentScript.insertAdjacentHTML("afterend",'<div class="pre-hero" aria-hidden="true"><img src="/assets/imgs/pages/spaces/private-office.webp?v=2" alt="" fetchpriority="high" decoding="async"><span class="pre-hero__scrim"></span><div class="pre-hero__t"><span>Co-working Space</span><span>in Lahore.</span></div></div>');}</script>
       <style>
+        .pre-hero{position:absolute;top:14px;left:clamp(12px,1.4vw,24px);right:clamp(12px,1.4vw,24px);height:calc(100vh - 28px);height:calc(100svh - 28px);border-radius:clamp(18px,1.8vw,28px);overflow:hidden;background:#0a0a0a;z-index:1}
+        .pre-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06)}
+        .pre-hero__scrim{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(10,10,10,.55) 0%,rgba(10,10,10,.05) 30%,rgba(10,10,10,.08) 52%,rgba(10,10,10,.68) 100%)}
+        .pre-hero__t{position:absolute;left:clamp(20px,3.4vw,49px);right:20px;bottom:45px;color:#fff;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;line-height:.95;letter-spacing:-.03em;font-size:clamp(2.4rem,min(5.2vw,9vh),5.4rem);text-shadow:0 2px 18px rgba(0,0,0,.55)}.pre-hero__t span{display:block}
+        @media (max-width:991.98px){.pre-hero{top:10px;left:10px;right:10px;height:100svh;border-radius:18px}.pre-hero__t{left:20px;bottom:280px;font-size:clamp(2.2rem,9vw,3.4rem)}}
+        @media (max-width:575.98px){.pre-hero{top:8px;left:8px;right:8px}.pre-hero__t{left:16px}}
+        .pre-home .pre{padding-top:calc(100svh + 24px)}
         .pre{max-width:960px;margin:0 auto;padding:110px 20px 60px;font-family:'DM Sans',system-ui,sans-serif;color:#1a1a1a;line-height:1.6}
         .pre h1{font-size:2.4rem;line-height:1.1;margin:0 0 14px}.pre h2{font-size:1.4rem;margin:36px 0 10px;color:#811453}
         .pre table{width:100%;border-collapse:collapse}.pre td,.pre th{text-align:left;padding:8px 10px;border-bottom:1px solid #e5e5e5;vertical-align:top}
