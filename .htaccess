@@ -48,6 +48,11 @@ Options -Indexes
   Require all denied
 </FilesMatch>
 
+# The GitHub deploy keeps a list of every file here; it is for FTP only, not for browsers
+<Files ".ftp-deploy-sync-state.json">
+  Require all denied
+</Files>
+
 # Serve text files (llms.txt, robots.txt, sitemap.xml) as UTF-8 so dashes and symbols are not garbled
 AddDefaultCharset UTF-8
 <IfModule mod_mime.c>

@@ -43,9 +43,9 @@ if ($authed && $db) {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename=coloc-leads-' . date('Y-m-d') . '.csv');
         $out = fopen('php://output', 'w');
-        fputcsv($out, ['Date','Name','Phone','Service','Branch','Message','Source','Status','Notes'], ',', '"', '');
+        fputcsv($out, ['Date','Name','Phone','Service','Branch','Message','Form','Came from','Status','Notes'], ',', '"', '');
         foreach ($db->query("SELECT * FROM leads ORDER BY id DESC") as $l) {
-            fputcsv($out, [$l['created_at'],$l['name'],$l['phone'],$l['service'],$l['branch'],$l['message'],$l['source'],$l['status'],$l['notes']], ',', '"', '');
+            fputcsv($out, [$l['created_at'],$l['name'],$l['phone'],$l['service'],$l['branch'],$l['message'],$l['source'],$l['channel'] ?? '',$l['status'],$l['notes']], ',', '"', '');
         }
         fclose($out); exit;
     }
@@ -64,7 +64,7 @@ if ($authed && $db) {
     $where = $w ? ('WHERE ' . implode(' AND ', $w)) : '';
     $st = $db->prepare("SELECT * FROM leads $where ORDER BY id DESC LIMIT 500"); $st->execute($p); $leads = $st->fetchAll();
     $leadCount = (int)$db->query("SELECT COUNT(*) c FROM leads")->fetch()['c'];
-    foreach ($db->query("SELECT source, COUNT(*) c FROM leads GROUP BY source ORDER BY c DESC") as $r) $bySource[$r['source'] ?: 'web'] = (int)$r['c'];
+    foreach ($db->query("SELECT COALESCE(NULLIF(channel,''), source) s, COUNT(*) c FROM leads GROUP BY COALESCE(NULLIF(channel,''), source) ORDER BY c DESC") as $r) $bySource[$r['s'] ?: 'web'] = (int)$r['c'];
     // chats
     $cw = ''; $cp = [];
     if ($tab === 'chats' && $q !== '') { $cw = "WHERE question LIKE ? OR answer LIKE ?"; $cp = ["%$q%","%$q%"]; }
@@ -73,6 +73,39 @@ if ($authed && $db) {
     foreach ($db->query("SELECT question, COUNT(*) c FROM chat_logs GROUP BY question ORDER BY c DESC LIMIT 8") as $r) $topQ[] = $r;
 }
 $STATUSES = ['New','Contacted','Converted','Lost'];
+
+// ---- Visitors tab (data from /track.php) ----
+$vd = in_array((int)($_GET['d'] ?? 30), [7, 30, 90]) ? (int)($_GET['d'] ?? 30) : 30;
+$V = null;
+if ($authed && $db && $tab === 'visitors') {
+    date_default_timezone_set('Asia/Karachi');
+    $from = date('Y-m-d 00:00:00', strtotime('-' . ($vd - 1) . ' days'));
+    $one = function ($sql, $p) use ($db) { $st = $db->prepare($sql); $st->execute($p); return $st->fetch(); };
+    $all = function ($sql, $p) use ($db) { $st = $db->prepare($sql); $st->execute($p); return $st->fetchAll(); };
+    $V = ['cards' => [], 'days' => [], 'sources' => [], 'pages' => [], 'devices' => [], 'refs' => []];
+    foreach (['Today' => 0, 'Last 7 days' => 6, 'Last 30 days' => 29] as $label => $back) {
+        $V['cards'][$label] = $one("SELECT COUNT(DISTINCT vid) u, COUNT(*) pv FROM visits WHERE event='view' AND ts >= ?", [date('Y-m-d 00:00:00', strtotime("-$back days"))]);
+    }
+    $tot = $one("SELECT COUNT(DISTINCT vid) u, COUNT(DISTINCT sid) s, COUNT(*) pv FROM visits WHERE event='view' AND ts >= ?", [$from]);
+    $V['tot'] = $tot;
+    $ev = $all("SELECT event, COUNT(DISTINCT sid) c FROM visits WHERE event <> 'view' AND ts >= ? GROUP BY event", [$from]);
+    $V['events'] = ['lead' => 0, 'whatsapp' => 0, 'call' => 0];
+    foreach ($ev as $e) $V['events'][$e['event']] = (int)$e['c'];
+    // visits that used at least one way to contact us (a visit that did two counts once)
+    $V['contacted'] = (int)$one("SELECT COUNT(DISTINCT sid) c FROM visits WHERE event IN ('lead','whatsapp','call') AND ts >= ?", [$from])['c'];
+    // one bar per day, days with no visits included
+    $byDay = [];
+    foreach ($all("SELECT SUBSTR(ts,1,10) d, COUNT(DISTINCT vid) u FROM visits WHERE event='view' AND ts >= ? GROUP BY SUBSTR(ts,1,10)", [$from]) as $r) $byDay[$r['d']] = (int)$r['u'];
+    for ($i = $vd - 1; $i >= 0; $i--) { $d = date('Y-m-d', strtotime("-$i days")); $V['days'][$d] = $byDay[$d] ?? 0; }
+    // sources: visits (sessions) and how many of them contacted us
+    $conv = [];
+    foreach ($all("SELECT source, COUNT(DISTINCT sid) c FROM visits WHERE event IN ('lead','whatsapp','call') AND ts >= ? GROUP BY source", [$from]) as $r) $conv[$r['source']] = (int)$r['c'];
+    foreach ($all("SELECT source, COUNT(DISTINCT sid) s, COUNT(DISTINCT vid) u FROM visits WHERE event='view' AND ts >= ? GROUP BY source ORDER BY s DESC", [$from]) as $r)
+        $V['sources'][] = ['source' => $r['source'], 's' => (int)$r['s'], 'u' => (int)$r['u'], 'c' => $conv[$r['source']] ?? 0];
+    $V['pages'] = $all("SELECT path, COUNT(*) pv, COUNT(DISTINCT vid) u FROM visits WHERE event='view' AND ts >= ? GROUP BY path ORDER BY pv DESC LIMIT 15", [$from]);
+    $V['devices'] = $all("SELECT device, COUNT(DISTINCT vid) u FROM visits WHERE event='view' AND ts >= ? GROUP BY device ORDER BY u DESC", [$from]);
+    $V['refs'] = $all("SELECT source, detail, COUNT(DISTINCT sid) s FROM visits WHERE event='view' AND detail <> '' AND ts >= ? GROUP BY source, detail ORDER BY s DESC LIMIT 12", [$from]);
+}
 $backUrl = 'index.php?tab=leads' . ($q!==''?'&q='.urlencode($q):'') . ($fStatus?'&status='.urlencode($fStatus):'');
 ?>
 <!doctype html>
@@ -111,6 +144,11 @@ $backUrl = 'index.php?tab=leads' . ($q!==''?'&q='.urlencode($q):'') . ($fStatus?
   .login { max-width:360px; margin:12vh auto 0; background:#fff; padding:28px; border-radius:18px; box-shadow:0 12px 40px rgba(16,16,16,.1); }
   .login h1 { color:var(--brand); margin:0 0 6px; } .login input { width:100%; padding:12px 14px; border:1px solid rgba(16,16,16,.18); border-radius:10px; margin-top:10px; font-size:1rem; }
   .login .btn { width:100%; justify-content:center; margin-top:14px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; } @media (max-width:800px){ .grid2 { grid-template-columns:1fr; } }
+  .box { background:#fff; border-radius:14px; padding:14px 16px; box-shadow:0 1px 3px rgba(16,16,16,.06); margin-bottom:14px; }
+  .box h3 { margin:0 0 10px; font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--brand); }
+  .box table { box-shadow:none; } .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .bar { height:8px; background:#f0eaf2; border-radius:4px; min-width:60px; } .bar i { display:block; height:8px; background:var(--brand); border-radius:4px; }
   .muted { color:#888; font-size:.8rem; } .chatq { max-width:360px; } .chata { max-width:460px; color:#444; }
 </style></head><body>
 <?php if (!$authed): ?>
@@ -122,11 +160,12 @@ $backUrl = 'index.php?tab=leads' . ($q!==''?'&q='.urlencode($q):'') . ($fStatus?
     <button class="btn btn--p" type="submit">Sign in</button>
   </form>
 <?php else: ?>
+  <script>try{localStorage.setItem("coloc_notrack","1")}catch(e){}</script>
   <div class="wrap">
     <div class="top"><h1>Coloc.Work — Dashboard</h1>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <a class="btn btn--g" href="?export=csv">⬇ Export leads (CSV)</a>
-        <a class="btn btn--g" href="https://analytics.ahrefs.com/" target="_blank" rel="noopener">Visitor analytics ↗</a>
+        <a class="btn btn--g" href="https://analytics.ahrefs.com/" target="_blank" rel="noopener">Ahrefs analytics ↗</a>
         <a class="btn btn--g" href="?logout=1">Log out</a>
       </div>
     </div>
@@ -142,9 +181,76 @@ $backUrl = 'index.php?tab=leads' . ($q!==''?'&q='.urlencode($q):'') . ($fStatus?
     <div class="tabs">
       <a href="?tab=leads" class="<?= $tab==='leads'?'on':'' ?>">Leads</a>
       <a href="?tab=chats" class="<?= $tab==='chats'?'on':'' ?>">Chatbot logs</a>
+      <a href="?tab=visitors" class="<?= $tab==='visitors'?'on':'' ?>">Visitors</a>
     </div>
 
-    <?php if ($tab === 'chats'): ?>
+    <?php if ($tab === 'visitors' && $V): ?>
+      <?php $maxDay = max(1, max($V['days'])); $nd = count($V['days']); $bw = 100 / $nd;
+            $conv = $V['contacted'];
+            $pct = function ($a, $b) { return $b ? round($a * 100 / $b, 1) . '%' : '–'; }; ?>
+      <div class="cards">
+        <?php foreach ($V['cards'] as $label => $c): ?>
+          <div class="stat"><b><?= (int)$c['u'] ?></b><span><?= h($label) ?>: visitors · <?= (int)$c['pv'] ?> page views</span></div>
+        <?php endforeach; ?>
+      </div>
+      <div class="toolbar">
+        <?php foreach ([7, 30, 90] as $d): ?><a class="btn <?= $vd===$d?'btn--p':'btn--g' ?>" href="?tab=visitors&d=<?= $d ?>">Last <?= $d ?> days</a><?php endforeach; ?>
+      </div>
+
+      <div class="box">
+        <h3>Visitors per day · last <?= $vd ?> days</h3>
+        <?php if (!$V['tot']['pv']): ?><div class="muted">No visits counted yet. Counting starts once this update is live; your own browser is not counted after you sign in here.</div>
+        <?php else: ?>
+        <svg viewBox="0 0 100 32" preserveAspectRatio="none" style="width:100%;height:150px;display:block" role="img" aria-label="Visitors per day">
+          <?php $i = 0; foreach ($V['days'] as $d => $u): $hgt = $u / $maxDay * 30; ?>
+            <rect x="<?= round($i * $bw + $bw * 0.12, 3) ?>" y="<?= round(31 - $hgt, 3) ?>" width="<?= round($bw * 0.76, 3) ?>" height="<?= round(max($hgt, 0.3), 3) ?>" fill="<?= $u ? '#811453' : '#e7dbe9' ?>"><title><?= h($d) ?>: <?= $u ?> visitors</title></rect>
+          <?php $i++; endforeach; ?>
+        </svg>
+        <div style="display:flex;justify-content:space-between" class="muted"><span><?= h(array_key_first($V['days'])) ?></span><span>busiest day: <?= $maxDay ?> visitors</span><span><?= h(array_key_last($V['days'])) ?></span></div>
+        <?php endif; ?>
+      </div>
+
+      <div class="cards">
+        <div class="stat"><b><?= (int)$V['tot']['s'] ?></b><span>Visits (sessions)</span></div>
+        <div class="stat"><b><?= $V['events']['lead'] ?></b><span>Contact form sent</span></div>
+        <div class="stat"><b><?= $V['events']['whatsapp'] ?></b><span>WhatsApp clicks</span></div>
+        <div class="stat"><b><?= $V['events']['call'] ?></b><span>Call clicks</span></div>
+        <div class="stat"><b><?= $pct($conv, (int)$V['tot']['s']) ?></b><span>Visits that contacted us</span></div>
+      </div>
+
+      <div class="box">
+        <h3>Where visitors came from</h3>
+        <?php if (!$V['sources']): ?><div class="muted">No data yet.</div><?php else: $maxS = max(array_column($V['sources'], 's')); ?>
+        <table><tr><th>Source</th><th class="num">Visits</th><th></th><th class="num">Visitors</th><th class="num">Contacted us</th><th class="num">Rate</th></tr>
+          <?php foreach ($V['sources'] as $r): ?><tr>
+            <td><?= h($r['source']) ?></td><td class="num"><?= $r['s'] ?></td>
+            <td style="width:30%"><div class="bar"><i style="width:<?= round($r['s'] * 100 / $maxS) ?>%"></i></div></td>
+            <td class="num"><?= $r['u'] ?></td><td class="num"><?= $r['c'] ?></td><td class="num"><?= $pct($r['c'], $r['s']) ?></td>
+          </tr><?php endforeach; ?>
+        </table><?php endif; ?>
+      </div>
+
+      <div class="grid2">
+        <div class="box"><h3>Top pages</h3>
+          <?php if (!$V['pages']): ?><div class="muted">No data yet.</div><?php else: ?>
+          <table><tr><th>Page</th><th class="num">Views</th><th class="num">Visitors</th></tr>
+            <?php foreach ($V['pages'] as $r): ?><tr><td><a href="<?= h($r['path']) ?>" target="_blank" rel="noopener"><?= h($r['path']) ?></a></td><td class="num"><?= (int)$r['pv'] ?></td><td class="num"><?= (int)$r['u'] ?></td></tr><?php endforeach; ?>
+          </table><?php endif; ?>
+        </div>
+        <div>
+          <div class="box"><h3>Devices</h3>
+            <?php if (!$V['devices']): ?><div class="muted">No data yet.</div><?php else: ?>
+            <table><?php foreach ($V['devices'] as $r): ?><tr><td><?= h($r['device']) ?></td><td class="num"><?= (int)$r['u'] ?> visitors</td><td class="num"><?= $pct((int)$r['u'], (int)$V['tot']['u']) ?></td></tr><?php endforeach; ?></table><?php endif; ?>
+          </div>
+          <div class="box"><h3>Referring sites and campaigns</h3>
+            <?php if (!$V['refs']): ?><div class="muted">None yet. Ad links tagged with utm_campaign show here.</div><?php else: ?>
+            <table><?php foreach ($V['refs'] as $r): ?><tr><td><?= h($r['source']) ?></td><td><?= h($r['detail']) ?></td><td class="num"><?= (int)$r['s'] ?></td></tr><?php endforeach; ?></table><?php endif; ?>
+          </div>
+        </div>
+      </div>
+      <p class="muted">Counted by coloc.work itself: no cookies, names or IP addresses. Bots, speed tests and signed-in admins are left out. Times are Pakistan time.</p>
+
+    <?php elseif ($tab === 'chats'): ?>
       <form class="toolbar" method="get"><input type="hidden" name="tab" value="chats">
         <input name="q" value="<?= h($q) ?>" placeholder="Search questions / answers…"><button class="btn btn--p">Search</button>
         <?php if ($q): ?><a class="btn btn--g" href="?tab=chats">Clear</a><?php endif; ?>
@@ -168,10 +274,10 @@ $backUrl = 'index.php?tab=leads' . ($q!==''?'&q='.urlencode($q):'') . ($fStatus?
       </form>
       <?php if (!$leads): ?><div class="empty">No leads<?= ($q||$fStatus)?' match your filter':' yet' ?>. New enquiries from the contact form and chatbot appear here.</div>
       <?php else: ?><table>
-        <tr><th>When</th><th>Name</th><th>Phone</th><th>Service</th><th>Branch</th><th>Message</th><th>Source</th><th>Status</th><th>Notes</th><th></th></tr>
+        <tr><th>When</th><th>Name</th><th>Phone</th><th>Service</th><th>Branch</th><th>Message</th><th>Form</th><th>Came from</th><th>Status</th><th>Notes</th><th></th></tr>
         <?php foreach ($leads as $l): ?><tr>
           <td class="muted"><?= h($l['created_at']) ?></td><td><?= h($l['name']) ?></td><td><?= h($l['phone']) ?></td>
-          <td><?= h($l['service']) ?></td><td><?= h($l['branch']) ?></td><td style="max-width:260px"><?= h($l['message']) ?></td><td><?= h($l['source']) ?></td>
+          <td><?= h($l['service']) ?></td><td><?= h($l['branch']) ?></td><td style="max-width:260px"><?= h($l['message']) ?></td><td><?= h($l['source']) ?></td><td><?= h($l['channel'] ?? '') ?></td>
           <td><form method="post" style="margin:0"><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int)$l['id'] ?>"><input type="hidden" name="back" value="<?= h($backUrl) ?>">
             <select class="st <?= h($l['status'] ?: 'New') ?>" name="value" onchange="this.form.submit()">
               <?php foreach ($STATUSES as $s): ?><option value="<?= $s ?>" <?= ($l['status']?:'New')===$s?'selected':'' ?>><?= $s ?></option><?php endforeach; ?>
