@@ -1272,7 +1272,7 @@ const ColocServicePages=[
       "A small private office in Gulberg means a deposit, a lease, an internet contract, a generator, furniture and somebody to manage all of it. A dedicated desk is a single monthly invoice that already includes internet, backup power and the lounge, with meeting rooms and event space bookable when you need them."],["Room to grow into a private office",
       "Most of the private offices on our floor started as two or three dedicated desks. When your team outgrows open seating, we move you into a lockable private office at the start of the next cycle — same membership, same people around you."]],
       "faqTitle":"Dedicated desk questions",
-      "links":[["Coworking vs office rent","/blog/coworking-vs-office-rent-lahore/"],["Shift desk in Lahore","/services/shift-desk-lahore"],["Private office in Lahore","/services/private-office-lahore"],["Day pass in Lahore","/services/day-pass-lahore"],["Main Boulevard coworking space","/main-boulevard-lahore"]]}
+      "links":[["Private office or dedicated desk?","/blog/private-office-vs-dedicated-desk-lahore/"],["Coworking vs office rent","/blog/coworking-vs-office-rent-lahore/"],["Shift desk in Lahore","/services/shift-desk-lahore"],["Private office in Lahore","/services/private-office-lahore"],["Day pass in Lahore","/services/day-pass-lahore"],["Main Boulevard coworking space","/main-boulevard-lahore"]]}
   },
   {
     slug:"private-office-lahore", variant:"a",
@@ -1310,7 +1310,7 @@ const ColocServicePages=[
       "An independent office in Gulberg means a lease, a deposit, fit-out, utilities and a person to run the place. A private office here is one invoice with cleaning, utilities, internet and backup power inside it — and you can leave or grow without breaking a contract."],["Which branch suits a private team",
       "MM Alam Road is the cabin-heavy, quieter floor and the one most client-facing teams pick. Main Boulevard has cabins too, on a larger and busier floor, which suits teams that want more people around them."]],
       "faqTitle":"Private office questions",
-      "links":[["Coworking vs office rent","/blog/coworking-vs-office-rent-lahore/"],["Support for off-site managers","/#remote-team-support"],["Private office",
+      "links":[["Private office or dedicated desk?","/blog/private-office-vs-dedicated-desk-lahore/"],["Coworking vs office rent","/blog/coworking-vs-office-rent-lahore/"],["Support for off-site managers","/#remote-team-support"],["Private office",
       "/services/private-office-lahore"],["Dedicated desk",
       "/services/dedicated-desk-lahore"],["MM Alam Road branch",
       "/mm-alam-road-lahore"],["Main Boulevard branch",
